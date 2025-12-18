@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Casos Reportados</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-card.nuevo { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-card.proceso { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .stat-card.resuelto { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .filter-group select,
+        .filter-group input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+        
+        tbody tr {
+            transition: all 0.3s;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9ff;
+            transform: scale(1.01);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge.nuevo { background: #d4edda; color: #155724; }
+        .badge.proceso { background: #fff3cd; color: #856404; }
+        .badge.resuelto { background: #d1ecf1; color: #0c5460; }
+        .badge.bloqueado { background: #f8d7da; color: #721c24; }
+        
+        .urgencia {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .urgencia.alta { background: #ff4757; }
+        .urgencia.media { background: #ffa502; }
+        .urgencia.baja { background: #2ed573; }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        .btn-small:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .last-update {
+            text-align: right;
+            color: #999;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Dashboard de Casos Reportados</h1>
+            <p style="color: #666;">Operaciones Crossdocking - Gestión en tiempo real</p>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalCasos">0</div>
+                    <div class="stat-label">Total Casos</div>
+                </div>
+                <div class="stat-card nuevo">
+                    <div class="stat-number" id="casosNuevos">0</div>
+                    <div class="stat-label">Nuevos</div>
+                </div>
+                <div class="stat-card proceso">
+                    <div class="stat-number" id="casosProceso">0</div>
+                    <div class="stat-label">En Proceso</div>
+                </div>
+                <div class="stat-card resuelto">
+                    <div class="stat-number" id="casosResueltos">0</div>
+                    <div class="stat-label">Resueltos</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <label>🔍 Buscar</label>
+                <input type="text" id="searchInput" placeholder="Folio, asunto o usuario...">
+            </div>
+            <div class="filter-group">
+                <label>📊 Estado</label>
+                <select id="filterEstado">
+                    <option value="">Todos</option>
+                    <option value="Nuevo">Nuevo</option>
+                    <option value="En Proceso">En Proceso</option>
+                    <option value="Resuelto">Resuelto</option>
+                    <option value="Bloqueado">Bloqueado</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>🏢 Área</label>
+                <select id="filterArea">
+                    <option value="">Todas</option>
+                    <option value="Post Venta">Post Venta</option>
+                    <option value="Transporte">Transporte</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>⏰ Antigüedad</label>
+                <select id="filterAntiguedad">
+                    <option value="">Todas</option>
+                    <option value="nueva">< 1 día</option>
+                    <option value="media">1-3 días</option>
+                    <option value="alta">+ 3 días</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <button class="btn btn-primary" onclick="cargarCasos()">🔄 Actualizar</button>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <div id="loading" class="loading">Cargando casos...</div>
+            <div id="tableContent" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Urgencia</th>
+                            <th>Fecha</th>
+                            <th>Área</th>
+                            <th>Usuario</th>
+                            <th>Asunto</th>
+                            <th>Estado</th>
+                            <th>Asignado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="casosTable">
+                    </tbody>
+                </table>
+                <div class="last-update">
+                    Última actualización: <span id="lastUpdate"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración
+        const siteUrl = _spPageContextInfo.webAbsoluteUrl;
+        const listName = 'Casos Reportados';
+        
+        // Cargar casos al iniciar
+        cargarCasos();
+        
+        // Auto-refresh cada 30 segundos
+        setInterval(cargarCasos, 30000);
+        
+        // Event listeners para filtros
+        document.getElementById('searchInput').addEventListener('input', aplicarFiltros);
+        document.getElementById('filterEstado').addEventListener('change', aplicarFiltros);
+        document.getElementById('filterArea').addEventListener('change', aplicarFiltros);
+        document.getElementById('filterAntiguedad').addEventListener('change', aplicarFiltros);
+        
+        let todosLosCasos = [];
+        
+        async function cargarCasos() {
+            try {
+                const response = await fetch(
+                    `${siteUrl}/_api/web/lists/getbytitle('${listName}')/items?` +
+                    `$select=Id,Title,Created,AreaqueReporta,UsuarioReporta,Asunto,Estado,AsignadoA/Title&` +
+                    `$expand=AsignadoA&` +
+                    `$orderby=Created desc&` +
+                    `$top=500`,
+                    {
+                        headers: {
+                            'Accept': 'application/json;odata=verbose'
+                        }
+                    }
+                );
+                
+                const data = await response.json();
+                todosLosCasos = data.d.results;
+                
+                actualizarEstadisticas(todosLosCasos);
+                aplicarFiltros();
+                
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-PE');
+                
+            } catch (error) {
+                console.error('Error al cargar casos:', error);
+                document.getElementById('loading').innerHTML = 
+                    '<p style="color: #ff4757;">❌ Error al cargar casos. Por favor, recarga la página.</p>';
+            }
+        }
+        
+        function actualizarEstadisticas(casos) {
+            document.getElementById('totalCasos').textContent = casos.length;
+            document.getElementById('casosNuevos').textContent = 
+                casos.filter(c => c.Estado === 'Nuevo').length;
+            document.getElementById('casosProceso').textContent = 
+                casos.filter(c => c.Estado === 'En Proceso').length;
+            document.getElementById('casosResueltos').textContent = 
+                casos.filter(c => c.Estado === 'Resuelto').length;
+        }
+        
+        function aplicarFiltros() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterEstado = document.getElementById('filterEstado').value;
+            const filterArea = document.getElementById('filterArea').value;
+            const filterAntiguedad = document.getElementById('filterAntiguedad').value;
+            
+            let casosFiltrados = todosLosCasos.filter(caso => {
+                // Búsqueda
+                const matchSearch = !searchTerm || 
+                    (caso.Title && caso.Title.toLowerCase().includes(searchTerm)) ||
+                    (caso.Asunto && caso.Asunto.toLowerCase().includes(searchTerm)) ||
+                    (caso.UsuarioReporta && caso.UsuarioReporta.toLowerCase().includes(searchTerm));
+                
+                // Estado
+                const matchEstado = !filterEstado || caso.Estado === filterEstado;
+                
+                // Área
+                const matchArea = !filterArea || caso.AreaqueReporta === filterArea;
+                
+                // Antigüedad
+                let matchAntiguedad = true;
+                if (filterAntiguedad) {
+                    const dias = calcularDias(caso.Created);
+                    if (filterAntiguedad === 'nueva') matchAntiguedad = dias < 1;
+                    if (filterAntiguedad === 'media') matchAntiguedad = dias >= 1 && dias <= 3;
+                    if (filterAntiguedad === 'alta') matchAntiguedad = dias > 3;
+                }
+                
+                return matchSearch && matchEstado && matchArea && matchAntiguedad;
+            });
+            
+            mostrarCasos(casosFiltrados);
+        }
+        
+        function mostrarCasos(casos) {
+            const tbody = document.getElementById('casosTable');
+            
+            if (casos.length === 0) {
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('loading').innerHTML = 
+                    '<p class="no-data">📭 No se encontraron casos con los filtros aplicados</p>';
+                document.getElementById('tableContent').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('tableContent').style.display = 'block';
+            
+            tbody.innerHTML = casos.map(caso => {
+                const dias = calcularDias(caso.Created);
+                const urgenciaClass = dias > 3 ? 'alta' : dias >= 1 ? 'media' : 'baja';
+                const fecha = new Date(caso.Created).toLocaleDateString('es-PE');
+                const asignado = caso.AsignadoA ? caso.AsignadoA.Title : 'Sin asignar';
+                const estadoClass = caso.Estado ? caso.Estado.toLowerCase().replace(' ', '') : 'nuevo';
+                
+                return `
+                    <tr>
+                        <td><span class="urgencia ${urgenciaClass}"></span>${dias}d</td>
+                        <td>${fecha}</td>
+                        <td>${caso.AreaqueReporta || '-'}</td>
+                        <td>${caso.UsuarioReporta || '-'}</td>
+                        <td title="${caso.Asunto || caso.Title}">${truncar(caso.Asunto || caso.Title, 50)}</td>
+                        <td><span class="badge ${estadoClass}">${caso.Estado || 'Nuevo'}</span></td>
+                        <td>${asignado}</td>
+                        <td>
+                            <button class="btn-small" onclick="verDetalle(${caso.Id})">Ver</button>
+                            ${!caso.AsignadoA ? `<button class="btn-small" onclick="tomarCaso(${caso.Id})">Tomar</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function calcularDias(fecha) {
+            const ahora = new Date();
+            const creado = new Date(fecha);
+            const diff = ahora - creado;
+            return Math.floor(diff / (1000 * 60 * 60 * 24));
+        }
+        
+        function truncar(texto, max) {
+            if (!texto) return '-';
+            return texto.length > max ? texto.substring(0, max) + '...' : texto;
+        }
+        
+        function verDetalle(id) {
+            window.open(
+                `${siteUrl}/Lists/Casos%20Reportados/DispForm.aspx?ID=${id}`,
+                '_blank'
+            );
+        }
+        
+        async function tomarCaso(id) {
+            if (!confirm('¿Deseas asignarte este caso?')) return;
+            
+            try {
+                const currentUser = _spPageContextInfo.userId;
+                
+                const response = await fetch(
+                    `${siteUrl}/_api/web/lists/getbytitle('${listName}')/items(${id})`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json;odata=verbose',
+                            'Content-Type': 'application/json;odata=verbose',
+                            'X-RequestDigest': document.getElementById('__REQUESTDIGEST').value,
+                            'X-HTTP-Method': 'MERGE',
+                            'IF-MATCH': '*'
+                        },
+                        body: JSON.stringify({
+                            '__metadata': { 'type': 'SP.Data.Casos_x0020_ReportadosListItem' },
+                            'AsignadoAId': currentUser,
+                            'Estado': 'En Proceso'
+                        })
+                    }
+                );
+                
+                if (response.ok) {
+                    alert('✅ Caso asignado correctamente');
+                    cargarCasos();
+                } else {
+                    alert('❌ Error al asignar el caso');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al asignar el caso');
+            }
+        }
+    </script>
+</body>
+</html>
